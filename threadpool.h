@@ -11,18 +11,26 @@ typedef struct ThreadPool_job_t {
     void* arg;                      // arguments for that function
     struct ThreadPool_job_t* next;  // pointer to the next job in the queue
     // add other members if needed
+    unsigned long job_size; // Size of job
 } ThreadPool_job_t;
 
 typedef struct {
     unsigned int size;       // no. jobs in the queue
     ThreadPool_job_t* head;  // pointer to the first (shortest) job
     // add other members if needed
+    pthread_mutex_t mutex; // Mutex lock
+    pthread_cond_t cond; // Available job condition variable
+    pthread_cond_t empty_cond; // Empty queue condition variable
+    pthread_cond_t idle_cond; // All threads idle condition variable
 } ThreadPool_job_queue_t;
 
 typedef struct {
     pthread_t* threads;           // pointer to the array of thread handles
     ThreadPool_job_queue_t jobs;  // queue of jobs waiting for a thread to run
     // add other members if needed
+    unsigned int num_threads; // Total number of threads
+    unsigned int active_threads; // Total active threads
+    bool shutdown; // Flag variable used to shut down the thread pool
 } ThreadPool_t;
 
 
@@ -52,7 +60,7 @@ void ThreadPool_destroy(ThreadPool_t* tp);
 *     true  - On success
 *     false - Otherwise
 */
-bool ThreadPool_add_job(ThreadPool_t* tp, thread_func_t func, void* arg);
+bool ThreadPool_add_job(ThreadPool_t* tp, thread_func_t func, void* arg, unsigned long job_size);
 
 /**
 * Get a job from the job queue of the ThreadPool object
